@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="mygym-192.png"><link rel="manifest" href="manifest.json"><title>My Gym</title><style>
+:root{color-scheme:dark}body{margin:0 auto;max-width:800px;padding:14px 14px 90px;background:#050607;color:#fff;font:16px system-ui,sans-serif}
+h1,h2{text-align:center}.g{color:#9dff0a}
+button,input,textarea,select{font:inherit;color:#fff;background:#15181a;border:1px solid #262a2d;border-radius:14px;padding:12px;box-sizing:border-box}
+input,textarea{width:100%}.big{display:block;width:100%;text-align:left;margin:8px 0;padding:16px}.big small{display:block;color:#aaa}
+.on{background:#9dff0a!important;color:#000!important}.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1;min-width:0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#111315}nav button{flex:1;border:0;background:none;padding:14px 0;font-size:13px}nav .sel{color:#9dff0a}
+.card{background:#15181a;border-radius:16px;padding:14px;margin:10px 0}meter{width:100%;height:14px}
+#splash{position:fixed;inset:0;background:#000;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center}#splash img{max-width:80%;max-height:45%}
+</style></head><body><div id="splash"><img src="mygym-512.png" alt="My Gym"><p>Workout • Nutrition • Progress</p><img src="hero.jpg" alt=""></div>
+<main id="m"></main><nav id="nav"></nav><script>
+const P=[["Sat · Chest and arms A", ["Chest press|Chest, triceps", "Incline dumbbell press|Upper chest, front shoulders", "Seated row|Mid back, biceps", "One-arm dumbbell row|Lats, mid back", "Shoulder press|Shoulders, triceps", "Cable crossover|Chest", "Triceps pushdown|Triceps", "Biceps curl|Biceps"]], ["Sun · Legs and core A", ["Squat or leg press|Front thighs, glutes", "Romanian deadlift|Hamstrings, glutes, lower back", "Walking lunge|Thighs, glutes", "Leg extension|Front thighs", "Leg curl|Hamstrings", "Calf raise|Calves", "Cable crunch|Abs", "Plank (3 × 30 s)|Abs, core"]], ["Tue · Chest and arms B", ["Push-up|Chest, triceps", "Lat pulldown|Lats, biceps", "Chest fly|Chest", "Face pull|Rear shoulders, upper back", "Lateral raise|Side shoulders", "Shrug|Upper traps", "Overhead triceps extension|Triceps", "Hammer curl|Biceps, forearms"]], ["Wed · Legs and core B", ["Goblet squat|Front thighs, glutes", "Hip thrust|Glutes", "Back extension|Lower back", "Leg extension|Front thighs", "Leg curl|Hamstrings", "Hip adduction and abduction|Inner and outer thighs", "Seated calf raise|Calves", "Dead bug|Deep abs"]], ["Home · Small muscles (optional)", ["Wrist curl|Forearms", "Side plank (3 × 20–30 s)|Side abs", "Neck isometric hold (3 × 10 s, gentle)|Neck", "Bird dog|Lower back, core", "Reverse crunch|Lower abs", "Tibialis raise|Front of shins"]]];
+// [keyword, head x, head y, body path, weight x, weight y]
+const F=[['shrug',50,10,'M50 18V36L44 56M50 36L56 56M36 40L42 20L58 20L64 40',36,42],['crossover',50,12,'M50 18V36L44 56M50 36L56 56M20 14L34 28L48 34M80 14L66 28L52 34',50,34],['crunch',34,28,'M40 32L56 46L70 34L80 52',0,0],['push-up',24,28,'M30 32L80 50M34 34L32 54',0,0],['overhead',50,16,'M50 22V40L44 56M50 40L56 56M50 26L60 10L44 8',44,8],['adduct',50,10,'M50 16V34L30 40V56M50 34L70 40V56',0,0],['back ext',26,22,'M32 25L54 36L76 56M54 36V56',0,0],['lateral',50,12,'M50 18V36L42 56M50 36L58 56M26 22L50 22L74 22',26,22],
+['pulldown|pull-up',50,18,'M50 24V42H64V56M50 28L32 16V6M50 28L68 16V6M26 6H74',50,6],
+['shoulder|face',50,18,'M50 24V40L42 56M50 40L58 56M50 28L36 22V8M50 28L64 22V8',36,8],
+['chest|incline',24,34,'M30 38H62L74 44V56M40 38V16M22 44H64V56',40,16],
+['row',34,14,'M38 19L50 34L44 56M50 34L60 56M40 22L56 30L48 38',48,38],
+['curl',50,10,'M50 16V36L44 56M50 36L56 56M50 20L52 32L66 24',66,24],
+['tricep',44,10,'M44 16V36L38 56M44 36L50 56M44 20L52 30L56 46M56 46V4',56,46],
+['squat|press',46,14,'M46 20L38 38L58 38L52 56M44 24L62 24',62,24],
+['deadlift',26,20,'M32 23L62 30L58 56M38 25V46',38,46],
+['lunge',46,10,'M46 16V34L66 40V56M46 34L34 50L18 54',46,32],
+['calf',50,10,'M50 16V36V50L58 52M38 58H66',50,32],
+['plank|bug',22,30,'M28 34L76 46L82 54M32 35V52H44',0,0],
+['thrust',20,26,'M24 32L48 34L66 26L72 52M14 36H34V54',48,32],
+['leg',36,12,'M36 18L40 38H60L76 30M40 38V56',76,30]];
+const pic=n=>{const f=F.find(x=>new RegExp(x[0],'i').test(n));return f?'<svg viewBox="0 0 100 62" width="100%" height="300" role="img" aria-label="Exercise sketch" fill="none" stroke="#c6ff2e" stroke-width="3" stroke-linecap="round"><circle cx="'+f[1]+'" cy="'+f[2]+'" r="5"/><path d="'+f[3]+'"/>'+(f[4]?'<circle cx="'+f[4]+'" cy="'+f[5]+'" r="3" fill="#fff" stroke="#fff"/>':'')+'</svg>':''};
+async function addPic(file,key,done){if(!file)return;try{const b=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,700/b.width);c.width=b.width*k;c.height=b.height*k;const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,c.width,c.height);q.drawImage(b,0,0,c.width,c.height);localStorage.setItem(key,c.toDataURL('image/jpeg',.7));done()}catch(e){alert('Couldn’t save that picture.')}}
+
+const WARM={"gym": [["5 min bike or brisk walk", "Arm circles, 10 each way", "Band pull-apart, 15 reps", "Incline push-up, 10 reps", "Light chest press, 2 easy sets"], ["5 min bike", "Leg swings, 10 each leg", "Bodyweight squat, 15 reps", "Glute bridge, 12 reps", "Light squat, 2 easy sets"], ["5 min rowing or brisk walk", "Arm circles, 10 each way", "Scapular push-up, 10 reps", "Band external rotation, 12 each side", "Light lat pulldown, 2 easy sets"], ["5 min brisk walk", "Hip circles, 10 each way", "Knee hugs, 10 each leg", "Glute bridge, 12 reps", "Light goblet squat, 2 easy sets"]], "home": [["3 min marching on the spot", "Shoulder rolls, 10 each way", "Wrist circles, 10 each way", "Gentle neck turns and nods, 5 each", "Ankle circles, 10 each foot"], ["3 min marching on the spot", "Shoulder rolls, 10 each way", "Wrist circles, 10 each way", "Gentle neck turns and nods, 5 each", "Ankle circles, 10 each foot"]]};
+const HOME=[["Mon · Home small muscles", ["Neck isometric holds (2 × 10 s front, back, each side)|Neck", "Shoulder external rotation with bottle (2 × 15)|Rotator cuff", "Wrist curl (2 × 15–20)|Forearm flexors", "Reverse wrist curl (2 × 15–20)|Forearm extensors", "Side plank (2 × 20–30 s each side)|Obliques", "Tibialis raise (2 × 15–20)|Front of shins"]], ["Thu · Home small muscles", ["Neck isometric holds (2 × 10 s front, back, each side)|Neck", "Shoulder external rotation with bottle (2 × 15)|Rotator cuff", "Wrist curl (2 × 15–20)|Forearm flexors", "Reverse wrist curl (2 × 15–20)|Forearm extensors", "Side plank (2 × 20–30 s each side)|Obliques", "Tibialis raise (2 × 15–20)|Front of shins"]]];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Storage is full or blocked.')}};
+const make=p=>p.map(d=>d[1].map(e=>{const[n,mu]=e.split('|');return{n:n.includes('(')?n:n+' (3 × 8–12)',m:mu,k:false}}));
+const plans={gym:P,home:HOME},keys={gym:'workout6',home:'home2'};
+const W={gym:read(keys.gym,make(P)),home:read(keys.home,make(HOME))};
+W.gym.forEach((d,i)=>{const o=P[i][1].map(e=>e.split('|')[0]),at=x=>{const k=o.findIndex(n=>x.n.startsWith(n));return k<0?99:k};d.sort((a,b)=>at(a)-at(b))});
+let N=read('fuelvant',{}),U=read('profile',{name:'Apdirahim',goal:'Build Muscle',weight:'',height:'',age:''}),place='gym',nd=1;
+const el=(tag,props,parent=m)=>parent.appendChild(Object.assign(document.createElement(tag),props));
+const card=(title,sub,fn)=>el('button',{className:'big',innerHTML:'<b>'+title+'</b><small>'+sub+'</small>',onclick:fn});
+function tabs(list,cur,fn){const r=el('div',{className:'row'});list.forEach(([v,t])=>el('button',{textContent:t,className:v===cur?'on':'',onclick:()=>fn(v)},r))}
+function page(tab,title){m.innerHTML='';scrollTo(0,0);el('h2',{textContent:title});[...nav.children].forEach(b=>b.className=b.dataset.t==tab?'sel':'')}
+const val=(d,i,x)=>+(N[d]||{})[i+x]||0;
+const sum=(d,x)=>[0,1,2].reduce((s,i)=>s+val(d,i,x),0);
+const kcal=d=>Math.round([0,1,2].reduce((s,i)=>s+(val(d,i,'t')||val(d,i,'c')*4+val(d,i,'p')*4+val(d,i,'f')*9),0));
+const bar=(label,v,max)=>el('div',{className:'card',innerHTML:label+': <b>'+v+' / '+max+'</b><meter max="'+max+'" value="'+v+'"></meter>'});
+function home(){N=read('fuelvant',{});page('home','MY GYM');el('img',{src:'mygym-512.png',alt:''}).style.cssText='display:block;width:150px;margin:auto';el('h3',{textContent:'Welcome, '+U.name+' 👋'});
+const grid=el('div',{});grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px';
+const go=v=>()=>{place=v;workout()};
+const t=new Date().getDay();el('p',{textContent:'Today: '+({6:P[0][0],0:P[1][0],2:P[2][0],3:P[3][0],1:HOME[0][0],4:HOME[1][0]}[t]||'Fri · Full rest')});
+[['🏋️','Gym workout','4 training days','#9dff0a',go('gym')],['🏠','Home workout','Monday and Thursday','#22d3ee',go('home')],['🍽️','Calorie journal','30-day FuelVant','#ff7a45',food],['📊','Progress','Weight and reps','#a78bfa',progress],['⚖️','BMI','Body mass index','#facc15',bmi],['👟','Steps','Calories burned','#34d399',steps],['👤','Profile','Your details','#f472b6',profile]].forEach(([i,t,s,c,fn])=>{const b=el('button',{innerHTML:'<span style="font-size:42px">'+i+'</span><br><b>'+t+'</b><br><small>'+s+'</small>',onclick:fn},grid);b.style.cssText='padding:24px 8px;border:2px solid '+c+';border-radius:22px;background:linear-gradient(160deg,'+c+'33,#101214)'})}
+function workout(open){page('work','Workout');tabs([['gym','🏋️ Gym'],['home','🏠 Home']],place,v=>{place=v;workout()});
+if(open!==undefined)return day(open);
+plans[place].forEach((d,i)=>card(d[0],d[1].length+' exercises',()=>day(i)))}
+function day(i){page('work',plans[place][i][0]);const list=W[place][i],save=()=>write(keys[place],W[place]);
+el('button',{textContent:'‹ All days',onclick:()=>workout()});
+el('h3',{className:'g',textContent:'Warm-up'});WARM[place][i].forEach(n=>{const box=el('div',{className:'card'});el('b',{textContent:n},box);const key='pic:warm:'+n;let src=null;try{src=localStorage.getItem(key)}catch(e){}
+const f=el('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>addPic(f.files[0],key,()=>day(i))},box);if(src)el('img',{src:src,alt:n},box).style.cssText='display:block;width:100%';
+el('button',{className:'big on',textContent:src?'📷 Change picture':'📷 Add picture',onclick:()=>f.click()},box)});
+el('h3',{className:'g',textContent:'Workout'});
+list.forEach((x,j)=>{const box=el('div',{className:'card'});const head=el('label',{className:'row'},box);
+const c=el('input',{type:'checkbox',checked:x.k,onchange:()=>{x.k=c.checked;save()}},head);c.style.cssText='flex:0 0 26px';el('b',{textContent:(j+1)+'. '+x.n},head);
+el('div',{className:'g',textContent:'Muscles: '+x.m},box);
+const key='pic:'+x.n;let src=null;try{src=localStorage.getItem(key)}catch(e){}
+const f=el('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>addPic(f.files[0],key,()=>day(i))},box);
+const g=el('div',{innerHTML:src?'':pic(x.n),onclick:()=>f.click()},box);g.style.minHeight='260px';
+if(src)el('img',{src:src,alt:x.n},g).style.width='100%';
+el('button',{className:'big on',textContent:src?'📷 Change picture':'📷 Add picture',onclick:()=>f.click()},box);
+const a=el('input',{value:x.r||'',placeholder:'Reps and weight achieved',oninput:()=>{x.r=a.value;save()}},box);
+if(x.last)el('small',{textContent:'Last week: '+x.last},box)});
+el('button',{className:'big',textContent:'Start new week',onclick:()=>{W[place].flat().forEach(x=>{x.k=false;if(x.r){x.last=x.r;x.r=''}});save();day(i)}})}
+function food(){page('food','Nutrition');const f=el('iframe',{src:'nutrition.html',title:'FuelVant journal'});f.style.cssText='width:100%;height:calc(100vh - 160px);border:0'}
+const num=(label,value,fn)=>{const l=el('label',{textContent:label});const i=el('input',{type:'number',min:0,inputMode:'decimal',value:value||'',oninput:()=>fn(+i.value)},l);return i};
+function bmi(){page('home','BMI calculator');let out;const show=()=>{const w=+U.weight,t=+U.height,b=w/(t*t);out.innerHTML=w>0&&t>0.5&&t<2.6?'BMI: <b>'+b.toFixed(1)+'</b><br>'+(b<18.5?'Underweight':b<25?'Healthy range':b<30?'Overweight':'Obesity range'):'Enter your weight and height.'};
+num('Weight (kg)',U.weight,v=>{U.weight=v;write('profile',U);show()});num('Height in metres, e.g. 1.75',U.height,v=>{U.height=v;write('profile',U);show()});out=el('div',{className:'card'});el('small',{textContent:'For adults. BMI doesn’t separate muscle from fat.'});show()}
+function steps(){page('home','Step calculator');let S=read('steps',{}),count=0,out;const show=()=>{const w=+U.weight;out.innerHTML=w>0&&count>0?'About <b>'+Math.round(count*w*0.0005)+' kcal</b> burned<br>About '+(count*0.00075).toFixed(1)+' km':'Enter your steps and weight.'};
+num('Steps',0,v=>{count=v;show()});num('Weight (kg)',U.weight,v=>{U.weight=v;write('profile',U);show()});out=el('div',{className:'card'});
+el('button',{className:'big on',textContent:'Save for today',onclick:()=>{if(count>0){S[new Date().toLocaleDateString('en-CA')]=count;write('steps',S);steps()}}});
+Object.keys(S).sort().reverse().slice(0,14).forEach(d=>el('div',{className:'card',textContent:d+': '+S[d]+' steps'+(+U.weight?' · about '+Math.round(S[d]*U.weight*0.0005)+' kcal':'')}));el('small',{textContent:'A rough estimate. Pace, height and slopes change it.'});show()}
+function progress(){N=read('fuelvant',{});page('prog','Progress');const c=el('div',{className:'card',innerHTML:'<b>Calories</b>'});for(let d=1;d<=30;d++)if(kcal(d))el('div',{innerHTML:'Day '+d+': '+kcal(d)+'<meter max="'+2000*1.3+'" value="'+kcal(d)+'"></meter>'},c);
+const w=el('div',{className:'card',innerHTML:'<b>Weight</b>'});for(let d=1;d<=30;d++)if((N[d]||{}).kg)el('div',{textContent:'Day '+d+': '+N[d].kg+' kg'},w);
+const r=el('div',{className:'row'},w),d=el('input',{type:'number',placeholder:'Day'},r),k=el('input',{type:'number',placeholder:'kg'},r);el('button',{textContent:'Add',onclick:()=>{if(d.value>=1&&d.value<=30&&k.value>0){(N[+d.value]=N[+d.value]||{}).kg=+k.value;write('fuelvant',N);progress()}}},r);
+const s=el('div',{className:'card',innerHTML:'<b>Strength</b>'});[...W.gym.flat(),...W.home.flat()].forEach(x=>{if(x.r||x.last)el('div',{textContent:x.n+': '+(x.r||x.last)},s)})}
+function profile(){page('me',U.name);[['name','Name'],['goal','Goal'],['weight','Weight (kg)'],['height','Height (m)'],['age','Age']].forEach(([k,t])=>{const l=el('label',{textContent:t});if(k=='goal'){const s=el('select',{className:'big',onchange:()=>{U.goal=s.value;write('profile',U)}},l);['Build Muscle','Lose Fat','Maintain Weight','Improve Strength','Get Fit & Healthy'].forEach(v=>el('option',{textContent:v},s));s.value=U.goal}else{const i=el('input',{value:U[k],oninput:()=>{U[k]=i.value;write('profile',U)}},l)}})}
+[['home','🏠<br>Home',home],['work','🏋️<br>Workout',()=>workout()],['food','🍽️<br>Nutrition',food],['prog','📊<br>Progress',progress],['me','👤<br>Profile',profile]].forEach(([t,h,fn])=>{const b=el('button',{innerHTML:h,onclick:fn},nav);b.dataset.t=t});
+home();setTimeout(()=>splash.remove(),1500);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
